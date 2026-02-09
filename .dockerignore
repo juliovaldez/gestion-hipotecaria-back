@@ -1,0 +1,15 @@
+target/
+.mvn/
+mvnw
+mvnw.cmd
+.git/
+.gitignore
+*.md
+.DS_Store
+.idea/
+*.iml
+.vscode/
+*.log
+.env
+.env.*
+uploads/
