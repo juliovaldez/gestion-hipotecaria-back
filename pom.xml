@@ -138,6 +138,13 @@
             <version>8.0.2</version>
             <type>pom</type>
         </dependency>
+
+        <!-- OpenAPI / Swagger UI -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.5.0</version>
+        </dependency>
         
         <!-- Testing -->
         <dependency>
