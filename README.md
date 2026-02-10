@@ -76,6 +76,36 @@ docker-compose up -d
 ./mvnw test jacoco:report
 ```
 
+## Documentación de la API (Swagger / OpenAPI)
+
+Con la aplicación levantada:
+
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+- **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
+
+Swagger UI permite:
+
+- Explorar todos los endpoints
+- Ver modelos de request/response
+- Probar llamadas autenticadas con JWT
+
+## Documentación Técnica (Docsify)
+
+Dentro del directorio del backend:
+
+```bash
+cd gestion-hipotecaria-back
+
+# Usando npx (recomendado)
+npx docsify serve docs
+
+# O con docsify-cli instalado globalmente
+npm install -g docsify-cli
+docsify serve docs
+```
+
+Luego abre en el navegador la URL que indique el comando (por defecto suele ser `http://localhost:3000` o `http://localhost:4000`).
+
 ## Endpoints Principales
 
 ### Autenticación
