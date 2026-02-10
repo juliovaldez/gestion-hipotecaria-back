@@ -2,10 +2,10 @@ package com.defersoft.gestion.infrastructure.adapter.in.rest;
 
 import com.defersoft.gestion.application.service.PackageService;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.PackageEntity;
-import com.defersoft.gestion.infrastructure.adapter.out.storage.LocalStorageService;
+import com.defersoft.gestion.infrastructure.adapter.out.storage.MinioStorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,7 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.file.Path;
+import java.io.InputStream;
 import java.util.List;
 
 @RestController
@@ -23,7 +23,7 @@ import java.util.List;
 public class PackageController {
     
     private final PackageService packageService;
-    private final LocalStorageService storageService;
+    private final MinioStorageService storageService;
     
     @PostMapping("/generate/{clientId}")
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
@@ -50,8 +50,12 @@ public class PackageController {
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Package not found"));
             
-            Path filePath = storageService.load(packageEntity.getFilePath());
-            Resource resource = new UrlResource(filePath.toUri());
+            // Descargar desde MinIO
+            InputStream inputStream = storageService.downloadFile(
+                    storageService.getPackagesBucket(), 
+                    packageEntity.getFilePath());
+            
+            Resource resource = new InputStreamResource(inputStream);
             
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)

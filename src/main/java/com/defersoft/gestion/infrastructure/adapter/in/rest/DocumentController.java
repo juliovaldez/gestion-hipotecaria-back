@@ -3,10 +3,10 @@ package com.defersoft.gestion.infrastructure.adapter.in.rest;
 import com.defersoft.gestion.application.dto.document.DocumentResponse;
 import com.defersoft.gestion.application.service.DocumentService;
 import com.defersoft.gestion.domain.model.DocumentType;
-import com.defersoft.gestion.infrastructure.adapter.out.storage.LocalStorageService;
+import com.defersoft.gestion.infrastructure.adapter.out.storage.MinioStorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -16,7 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.file.Path;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -26,7 +26,7 @@ import java.util.Map;
 public class DocumentController {
     
     private final DocumentService documentService;
-    private final LocalStorageService storageService;
+    private final MinioStorageService storageService;
     
     @PostMapping("/upload")
     @PreAuthorize("hasRole('CLIENT')")
@@ -55,8 +55,13 @@ public class DocumentController {
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {
         try {
             DocumentResponse document = documentService.getDocumentById(id);
-            Path filePath = storageService.load(document.getFilePath());
-            Resource resource = new UrlResource(filePath.toUri());
+            
+            // Descargar desde MinIO
+            InputStream inputStream = storageService.downloadFile(
+                    storageService.getDocumentsBucket(), 
+                    document.getFilePath());
+            
+            Resource resource = new InputStreamResource(inputStream);
             
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(document.getMimeType()))

@@ -5,7 +5,7 @@ import com.defersoft.gestion.domain.model.DocumentStatus;
 import com.defersoft.gestion.domain.model.DocumentType;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.DocumentEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.DocumentJpaRepository;
-import com.defersoft.gestion.infrastructure.adapter.out.storage.LocalStorageService;
+import com.defersoft.gestion.infrastructure.adapter.out.storage.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,17 +22,18 @@ import java.util.stream.Collectors;
 public class DocumentService {
     
     private final DocumentJpaRepository documentRepository;
-    private final LocalStorageService storageService;
+    private final MinioStorageService storageService;
     
     @Transactional
     public DocumentResponse uploadDocument(Long clientId, DocumentType documentType, MultipartFile file) {
-        String filePath = storageService.store(file, "documents");
+        // Almacenar en MinIO y obtener la key del objeto
+        String documentKey = storageService.storeDocument(file, clientId, documentType.name().toLowerCase());
         
         DocumentEntity document = DocumentEntity.builder()
                 .clientId(clientId)
                 .documentType(documentType)
                 .fileName(file.getOriginalFilename())
-                .filePath(filePath)
+                .filePath(documentKey) // Ahora guarda la key de MinIO
                 .fileSize(file.getSize())
                 .mimeType(file.getContentType())
                 .status(DocumentStatus.PENDING)
@@ -40,7 +41,8 @@ public class DocumentService {
                 .build();
         
         document = documentRepository.save(document);
-        log.info("Document uploaded for client {}: {}", clientId, file.getOriginalFilename());
+        log.info("Document uploaded to MinIO for client {}: {} (key: {})", 
+                clientId, file.getOriginalFilename(), documentKey);
         
         return mapToResponse(document);
     }

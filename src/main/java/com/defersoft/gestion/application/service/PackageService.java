@@ -6,7 +6,7 @@ import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.Docum
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.PackageEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.DocumentJpaRepository;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.PackageJpaRepository;
-import com.defersoft.gestion.infrastructure.adapter.out.storage.LocalStorageService;
+import com.defersoft.gestion.infrastructure.adapter.out.storage.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class PackageService {
     
     private final PackageJpaRepository packageRepository;
     private final DocumentJpaRepository documentRepository;
-    private final LocalStorageService storageService;
+    private final MinioStorageService storageService;
     
     @Transactional
     public PackageEntity generatePackage(Long clientId, Long generatedBy) {
@@ -50,15 +50,15 @@ public class PackageService {
         packageEntity = packageRepository.save(packageEntity);
         
         try {
-            String zipPath = createZipPackage(clientId, documents, packageEntity.getPackageName());
-            long fileSize = storageService.getFileSize(zipPath);
+            String packageKey = createZipPackage(clientId, documents, packageEntity.getPackageName());
+            long fileSize = storageService.getFileSize(storageService.getPackagesBucket(), packageKey);
             
-            packageEntity.setFilePath(zipPath);
+            packageEntity.setFilePath(packageKey);
             packageEntity.setFileSize(fileSize);
             packageEntity.setStatus(PackageStatus.READY);
             packageEntity = packageRepository.save(packageEntity);
             
-            log.info("Package generated successfully for client {}", clientId);
+            log.info("Package generated successfully for client {} (key: {})", clientId, packageKey);
         } catch (Exception e) {
             packageEntity.setStatus(PackageStatus.FAILED);
             packageEntity.setErrorMessage(e.getMessage());
@@ -71,30 +71,39 @@ public class PackageService {
     }
     
     private String createZipPackage(Long clientId, List<DocumentEntity> documents, String packageName) throws IOException {
-        String zipPath = "packages/" + packageName;
-        File zipFile = storageService.load(zipPath).toFile();
-        zipFile.getParentFile().mkdirs();
+        // Crear ZIP en memoria
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
         
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (DocumentEntity doc : documents) {
-                File file = storageService.load(doc.getFilePath()).toFile();
-                if (file.exists()) {
+                // Descargar documento desde MinIO
+                try (InputStream docStream = storageService.downloadFile(
+                        storageService.getDocumentsBucket(), doc.getFilePath())) {
+                    
                     ZipEntry entry = new ZipEntry(doc.getFileName());
                     zos.putNextEntry(entry);
                     
-                    try (FileInputStream fis = new FileInputStream(file)) {
-                        byte[] buffer = new byte[1024];
-                        int length;
-                        while ((length = fis.read(buffer)) > 0) {
-                            zos.write(buffer, 0, length);
-                        }
+                    byte[] buffer = new byte[1024];
+                    int length;
+                    while ((length = docStream.read(buffer)) > 0) {
+                        zos.write(buffer, 0, length);
                     }
+                    
                     zos.closeEntry();
+                } catch (Exception e) {
+                    log.warn("Failed to add document {} to package", doc.getFileName(), e);
                 }
             }
         }
         
-        return zipPath;
+        // Subir ZIP a MinIO
+        byte[] zipBytes = baos.toByteArray();
+        ByteArrayInputStream bais = new ByteArrayInputStream(zipBytes);
+        String packageKey = storageService.storePackage(bais, clientId, packageName);
+        
+        log.info("ZIP package created with {} documents, size: {} bytes", documents.size(), zipBytes.length);
+        
+        return packageKey;
     }
     
     @Transactional(readOnly = true)
