@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -39,6 +41,7 @@ public class ExtractedData {
      * Datos extraídos en formato JSON
      * Estructura: { "fieldName": {"value": "...", "confidence": 0.95, "source": "OCR"} }
      */
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "structured_data", columnDefinition = "JSONB", nullable = false)
     private Map<String, Object> structuredData;
 
@@ -51,12 +54,14 @@ public class ExtractedData {
     /**
      * Campos que no pudieron extraerse con confianza
      */
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "low_confidence_fields", columnDefinition = "JSONB")
     private Map<String, String> lowConfidenceFields;
 
     /**
      * Discrepancias detectadas contra el perfil del cliente
      */
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "discrepancies", columnDefinition = "JSONB")
     private Map<String, DiscrepancyInfo> discrepancies;
 

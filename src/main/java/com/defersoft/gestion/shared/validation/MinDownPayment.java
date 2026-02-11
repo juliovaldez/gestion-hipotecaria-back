@@ -1,23 +1,60 @@
 package com.defersoft.gestion.shared.validation;
 
 import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.math.BigDecimal;
 
-/**
- * Validación de LTV (Loan to Value)
- * Regla de negocio: LTV máximo 80-90% según banco
- */
-@Constraint(validatedBy = MaxLTVValidator.class)
+@Constraint(validatedBy = MinDownPaymentValidator.class)
 @Retention(RetentionPolicy.RUNTIME)
-@jakarta.validation.Constraint(target = {ElementType.TYPE})
-public @interface MaxLTV {
-    String message() default "El monto del crédito excede el porcentaje máximo permitido sobre el valor del inmueble";
+@Target(ElementType.TYPE)
+public @interface MinDownPayment {
+    String message() default "El enganche debe ser al menos el 20% del valor del inmueble";
     Class<?>[] groups() default {};
-    Class<? extends jakarta.validation.Payload>[] payload() default {};
-    double maxLTV() default 0.80; // 80% máximo
+    Class<? extends Payload>[] payload() default {};
+    double minPercentage() default 0.20;
     String propertyValueField() default "desiredPropertyValue";
-    String loanAmountField() default "desiredLoanAmount";
     String downPaymentField() default "downPaymentAmount";
+}
+
+class MinDownPaymentValidator implements ConstraintValidator<MinDownPayment, Object> {
+    private double minPercentage;
+    private String propertyValueField;
+    private String downPaymentField;
+
+    @Override
+    public void initialize(MinDownPayment constraintAnnotation) {
+        this.minPercentage = constraintAnnotation.minPercentage();
+        this.propertyValueField = constraintAnnotation.propertyValueField();
+        this.downPaymentField = constraintAnnotation.downPaymentField();
+    }
+
+    @Override
+    public boolean isValid(Object value, ConstraintValidatorContext context) {
+        if (value == null) return true;
+        try {
+            java.lang.reflect.Method pv = value.getClass().getMethod("get" + capitalize(propertyValueField));
+            java.lang.reflect.Method dp = value.getClass().getMethod("get" + capitalize(downPaymentField));
+            Object pvVal = pv.invoke(value);
+            Object dpVal = dp.invoke(value);
+            if (pvVal == null || dpVal == null) return true;
+            BigDecimal propertyValue = (BigDecimal) pvVal;
+            BigDecimal downPayment = (BigDecimal) dpVal;
+            if (propertyValue.compareTo(BigDecimal.ZERO) == 0) return true;
+            BigDecimal minRequired = propertyValue.multiply(BigDecimal.valueOf(minPercentage));
+            return downPayment.compareTo(minRequired) >= 0;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private String capitalize(String s) {
+        return s.substring(0, 1).toUpperCase() + s.substring(1);
+    }
 }

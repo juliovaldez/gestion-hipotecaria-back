@@ -4,8 +4,10 @@ import com.defersoft.gestion.application.dto.bankform.*;
 import com.defersoft.gestion.application.dto.client.ClientRequest;
 import com.defersoft.gestion.application.dto.client.ClientResponse;
 import com.defersoft.gestion.application.dto.client.CreateClientRequest;
+import com.defersoft.gestion.application.dto.document.DocumentResponse;
 import com.defersoft.gestion.application.service.BankFormService;
 import com.defersoft.gestion.application.service.ClientService;
+import com.defersoft.gestion.application.service.DocumentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ public class ClientController {
     
     private final ClientService clientService;
     private final BankFormService bankFormService;
+    private final DocumentService documentService;
     
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
@@ -100,8 +103,8 @@ public class ClientController {
 
     @GetMapping("/{id}/documents")
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
-    public ResponseEntity<List> getClientDocuments(@PathVariable Long id) {
-        return ResponseEntity.ok(clientService.getClientById(id));
+    public ResponseEntity<List<DocumentResponse>> getClientDocuments(@PathVariable Long id) {
+        return ResponseEntity.ok(documentService.getDocumentsByClient(id));
     }
 
     @GetMapping("/{id}/bank-forms")

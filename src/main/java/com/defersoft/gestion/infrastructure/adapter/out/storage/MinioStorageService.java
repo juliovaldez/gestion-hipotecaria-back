@@ -1,6 +1,7 @@
 package com.defersoft.gestion.infrastructure.adapter.out.storage;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,10 +31,11 @@ import java.util.UUID;
  * - Encriptación
  * - Fácil migración a AWS S3 en el futuro
  */
-@Slf4j
 @Service
 public class MinioStorageService {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(MinioStorageService.class);
+
     private final S3Client s3Client;
     private final String endpoint;
     

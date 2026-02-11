@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -35,15 +37,18 @@ public class ExtractedDataEntity {
     @Column(name = "extraction_type", nullable = false)
     private ExtractedData.ExtractionType extractionType;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "structured_data", columnDefinition = "JSONB", nullable = false)
     private Map<String, Object> structuredData;
 
     @Column(name = "confidence_score", nullable = false)
     private Double confidenceScore;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "low_confidence_fields", columnDefinition = "JSONB")
     private Map<String, String> lowConfidenceFields;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "discrepancies", columnDefinition = "JSONB")
     private Map<String, Object> discrepancies;
 

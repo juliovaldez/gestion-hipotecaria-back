@@ -10,6 +10,7 @@ import com.defersoft.gestion.shared.validation.MaxLTV;
 import com.defersoft.gestion.shared.validation.MinDownPayment;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -27,6 +28,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @MaxLTV(propertyValueField = "desiredPropertyValue", loanAmountField = "desiredLoanAmount", downPaymentField = "downPaymentAmount")
+@MinDownPayment(propertyValueField = "desiredPropertyValue", downPaymentField = "downPaymentAmount")
 public class ClientRequest {
     @NotBlank @JsonAlias("first_name") private String firstName;
     @NotBlank @JsonAlias("last_name") private String lastName;
@@ -77,10 +79,9 @@ public class ClientRequest {
     @NotNull @Positive @JsonAlias("desired_loan_amount") private BigDecimal desiredLoanAmount;
 
     @Positive @JsonAlias("down_payment_amount")
-    @MinDownPayment
     private BigDecimal downPaymentAmount;
 
-    @NotNull @Positive(max = 30)
+    @NotNull @Positive @Max(30)
     @JsonAlias("desired_loan_term_years") private Integer desiredLoanTermYears;
 
     @JsonAlias("property_type") private String propertyType;

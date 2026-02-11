@@ -4,6 +4,7 @@ import com.defersoft.gestion.domain.model.ClientStage;
 import com.defersoft.gestion.domain.model.DocumentStatus;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.BrokerEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.ClientEntity;
+import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.DocumentEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.BrokerJpaRepository;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.ClientJpaRepository;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.DocumentJpaRepository;
@@ -201,13 +202,13 @@ public class DashboardService {
 
                     return BrokerPerformance.builder()
                             .brokerId(broker.getId())
-                            .brokerName(broker.getFirstName() + " " + broker.getLastName())
+                            .brokerName(broker.getCompanyName() != null ? broker.getCompanyName() : "Broker " + broker.getId())
                             .totalClients(totalClients)
                             .approvalsThisMonth(approvedThisMonth)
                             .documentationComplete(docsComplete)
                             .build();
                 })
-                .sorted(Comparator.comparing(BrokerPerformance::getTotalClients).reversed())
+                .sorted((a, b) -> Long.compare(b.getTotalClients(), a.getTotalClients()))
                 .collect(Collectors.toList());
     }
 

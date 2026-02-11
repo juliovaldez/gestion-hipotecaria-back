@@ -1,20 +1,29 @@
 package com.defersoft.gestion.shared.validation;
 
-import jakarta.validation.ConstraintValidator;
 import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import jakarta.validation.Payload;
-import org.springframework.beans.BeanUtils;
-import org.springframework.beans.Beans;
+import java.lang.annotation.Target;
 
-/**
- * Validador de LTV
- * Calcula Loan to Value Ratio = (Valor Inmueble - Enganche) / Valor Inmueble
- */
+@Constraint(validatedBy = MaxLTVValidator.class)
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface MaxLTV {
+    String message() default "El monto del crédito excede el porcentaje máximo permitido sobre el valor del inmueble";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+    double maxLTV() default 0.80;
+    String propertyValueField() default "desiredPropertyValue";
+    String loanAmountField() default "desiredLoanAmount";
+    String downPaymentField() default "downPaymentAmount";
+}
+
 class MaxLTVValidator implements ConstraintValidator<MaxLTV, Object> {
-
     private double maxLTV;
     private String propertyValueField;
     private String loanAmountField;
@@ -29,47 +38,24 @@ class MaxLTVValidator implements ConstraintValidator<MaxLTV, Object> {
     }
 
     @Override
-    public boolean isValid(Object value, jakarta.validation.ConstraintValidatorContext context) {
-        if (value == null) {
-            return true;
-        }
-
+    public boolean isValid(Object value, ConstraintValidatorContext context) {
+        if (value == null) return true;
         try {
-            // Usar BeanUtils para obtener valores del objeto
-            Object bean = context
-                    .getConstraintDescriptorProperties()
-                    .get("validatedBean");
-
-            if (bean == null) {
-                return true;
-            }
-
-            // Obtener valores de los campos usando reflexión
-            Double propertyValue = (Double) BeanUtils.getPropertyDescriptor(bean, propertyValueField)
-                    .getReadMethod()
-                    .invoke(bean);
-
-            Double downPayment = (Double) BeanUtils.getPropertyDescriptor(bean, downPaymentField)
-                    .getReadMethod()
-                    .invoke(bean);
-
-            // Calcular LTV
-            if (propertyValue == null || propertyValue == 0) {
-                return true; // No se puede validar si no hay valor
-            }
-
-            double loanAmount = downPayment != null ? propertyValue - downPayment : propertyValue;
-            double ltv = loanAmount / propertyValue;
-
-            // LTV no debe exceder el máximo
-            if (ltv > maxLTV) {
-                return false;
-            }
-
-            return true;
-
+            java.lang.reflect.Method pv = value.getClass().getMethod("get" + capitalize(propertyValueField));
+            java.lang.reflect.Method dp = value.getClass().getMethod("get" + capitalize(downPaymentField));
+            Object pvVal = pv.invoke(value);
+            Object dpVal = dp.invoke(value);
+            if (pvVal == null) return true;
+            Double propertyValue = ((Number) pvVal).doubleValue();
+            Double downPayment = dpVal != null ? ((Number) dpVal).doubleValue() : 0.0;
+            if (propertyValue == 0) return true;
+            double ltv = (propertyValue - downPayment) / propertyValue;
+            return ltv <= maxLTV;
         } catch (Exception e) {
-            return false;
+            return true;
         }
+    }
+    private String capitalize(String s) {
+        return s.substring(0, 1).toUpperCase() + s.substring(1);
     }
 }

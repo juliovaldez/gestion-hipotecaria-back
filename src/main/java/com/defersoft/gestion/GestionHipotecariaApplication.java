@@ -2,7 +2,6 @@ package com.defersoft.gestion;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 
 /**
  * Aplicación principal del Sistema de Gestión Hipotecaria.
@@ -16,7 +15,6 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
  * @version 1.0.0
  */
 @SpringBootApplication
-@EnableJpaAuditing
 public class GestionHipotecariaApplication {
 
     public static void main(String[] args) {

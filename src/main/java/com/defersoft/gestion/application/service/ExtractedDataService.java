@@ -225,7 +225,7 @@ public class ExtractedDataService {
             if (value instanceof String) {
                 return (String) value;
             } else if (value instanceof Map) {
-                Map<?, ?> nestedMap = (Map<?, ?> value;
+                Map<?, ?> nestedMap = (Map<?, ?>) value;
                 Object nestedValue = nestedMap.get("value");
                 if (nestedValue instanceof String) {
                     return (String) nestedValue;

@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -51,6 +53,7 @@ public class BankFormEntity {
     @Column(name = "file_size")
     private Long fileSize;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "field_mapping", columnDefinition = "JSONB")
     private Map<String, Object> fieldMapping;
 
@@ -66,6 +69,7 @@ public class BankFormEntity {
     @Column(name = "missing_fields")
     private Integer missingFields;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "JSONB")
     private Map<String, Object> metadata;
 

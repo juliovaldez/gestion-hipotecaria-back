@@ -6,7 +6,7 @@ import com.defersoft.gestion.domain.model.ClientStage;
 import com.defersoft.gestion.domain.port.BankFormRepository;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.ClientEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.ClientJpaRepository;
-import com.defersoft.gestion.infrastructure.adapter.out.storage.StorageService;
+import com.defersoft.gestion.infrastructure.adapter.out.storage.MinioStorageService;
 import com.defersoft.gestion.shared.exception.BusinessException;
 import com.defersoft.gestion.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class BankFormService {
 
     private final BankFormRepository bankFormRepository;
     private final ClientJpaRepository clientJpaRepository;
-    private final StorageService storageService;
+    private final MinioStorageService storageService;
 
     @Value("${app.ai.service.url}")
     private String aiServiceUrl;
@@ -41,8 +41,9 @@ public class BankFormService {
      */
     @Transactional
     public List<BankFormResponse> generateBankForms(GenerateBankFormRequest request) {
+        BankForm.BankCode bankCode = BankForm.BankCode.valueOf(request.getBankCode().name());
         log.info("Generando formatos bancarios para cliente: {} - Banco: {}",
-                request.getClientId(), request.getBankCode());
+                request.getClientId(), bankCode);
 
         // Validar cliente
         ClientEntity client = clientJpaRepository.findById(request.getClientId())
@@ -58,16 +59,16 @@ public class BankFormService {
         List<BankForm> generatedForms = new ArrayList<>();
 
         // Determinar tipos de formato a generar
-        List<BankForm.FormType> formTypes = determineFormTypes(request.getBankCode(), request.getFormTypes());
+        List<BankForm.FormType> formTypes = determineFormTypes(bankCode, request.getFormTypes());
 
         for (BankForm.FormType formType : formTypes) {
             try {
-                BankForm bankForm = generateSingleForm(client, request.getBankCode(), formType, request.getOptions());
+                BankForm bankForm = generateSingleForm(client, bankCode, formType, request.getOptions());
                 generatedForms.add(bankForm);
             } catch (Exception e) {
                 log.error("Error generando formato {}: {}", formType, e.getMessage());
                 // Crear registro de formato fallido
-                BankForm failedForm = createFailedForm(client.getId(), request.getBankCode(), formType, e.getMessage());
+                BankForm failedForm = createFailedForm(client.getId(), bankCode, formType, e.getMessage());
                 generatedForms.add(failedForm);
             }
         }
