@@ -1,14 +1,12 @@
 # Multi-stage build para optimizar tamaño de imagen
+# Usa imágenes sin -alpine para compatibilidad con Apple Silicon (ARM64)
 
 # Stage 1: Build
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Copiar pom.xml y descargar dependencias (cache layer)
+# Copiar y compilar (evitamos go-offline que puede fallar con algunos poms)
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
-
-# Copiar código fuente y compilar
 COPY src ./src
 RUN mvn clean package -DskipTests -B
 
@@ -16,13 +14,11 @@ RUN mvn clean package -DskipTests -B
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 
-# Instalar curl para healthcheck y crear usuario no-root
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd -g 1001 appgroup \
-    && useradd -u 1001 -g appgroup -m appuser \
-    && mkdir -p /app/uploads \
-    && chown -R appuser:appgroup /app
+# Crear usuario no-root para seguridad (sintaxis Debian/Ubuntu)
+RUN groupadd -g 1001 appgroup && \
+    useradd -u 1001 -g appgroup -m appuser && \
+    mkdir -p /app/uploads && \
+    chown -R appuser:appgroup /app
 
 # Copiar JAR desde stage de build
 COPY --from=build /app/target/*.jar app.jar

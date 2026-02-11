@@ -1,6 +1,7 @@
 package com.defersoft.gestion.infrastructure.adapter.out.storage;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,10 +31,11 @@ import java.util.UUID;
  * - Encriptación
  * - Fácil migración a AWS S3 en el futuro
  */
-@Slf4j
 @Service
 public class MinioStorageService {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(MinioStorageService.class);
+
     private final S3Client s3Client;
     private final String endpoint;
     
@@ -53,15 +55,15 @@ public class MinioStorageService {
         
         AwsBasicCredentials credentials = AwsBasicCredentials.create(accessKey, secretKey);
         
-        this.endpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
+        this.endpoint = endpoint.replaceAll("/$", ""); // quitar trailing slash
         this.s3Client = S3Client.builder()
-                .endpointOverride(URI.create(endpoint))
+                .endpointOverride(URI.create(this.endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(credentials))
                 .region(Region.US_EAST_1) // MinIO no usa regiones, pero es requerido por el SDK
                 .forcePathStyle(true) // Importante para MinIO: usa path-style en lugar de virtual-hosted-style
                 .build();
         
-        log.info("MinIO S3Client initialized with endpoint: {}", endpoint);
+        log.info("MinIO S3Client initialized with endpoint: {}", this.endpoint);
     }
     
     /**

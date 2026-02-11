@@ -1,8 +1,13 @@
 package com.defersoft.gestion.infrastructure.adapter.in.rest;
 
+import com.defersoft.gestion.application.dto.bankform.*;
 import com.defersoft.gestion.application.dto.client.ClientRequest;
 import com.defersoft.gestion.application.dto.client.ClientResponse;
+import com.defersoft.gestion.application.dto.client.CreateClientRequest;
+import com.defersoft.gestion.application.dto.document.DocumentResponse;
+import com.defersoft.gestion.application.service.BankFormService;
 import com.defersoft.gestion.application.service.ClientService;
+import com.defersoft.gestion.application.service.DocumentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -11,7 +16,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/clients")
@@ -19,6 +23,8 @@ import java.util.Map;
 public class ClientController {
     
     private final ClientService clientService;
+    private final BankFormService bankFormService;
+    private final DocumentService documentService;
     
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
@@ -40,16 +46,13 @@ public class ClientController {
     
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
-    public ResponseEntity<ClientResponse> createClient(@Valid @RequestBody Map<String, Object> request) {
-        String email = (String) request.get("email");
-        String password = (String) request.get("password");
-        Long brokerId = ((Number) request.get("brokerId")).longValue();
-        
-        ClientRequest clientRequest = new ClientRequest();
-        // Map fields from request
-        
+    public ResponseEntity<ClientResponse> createClient(@Valid @RequestBody CreateClientRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(clientService.createClient(email, password, brokerId, clientRequest));
+                .body(clientService.createClient(
+                        request.getEmail(),
+                        request.getPassword(),
+                        request.getBrokerId(),
+                        request.getClientData()));
     }
     
     @PutMapping("/{id}")
@@ -58,5 +61,77 @@ public class ClientController {
             @PathVariable Long id,
             @Valid @RequestBody ClientRequest request) {
         return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
+
+    @GetMapping("/{id}/profile")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<ClientResponse> getClientProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(clientService.getClientById(id));
+    }
+
+    @PutMapping("/{id}/profile")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<ClientResponse> updateClientProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody ClientRequest request) {
+        return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
+
+    @PatchMapping("/{id}/stage")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
+    public ResponseEntity<ClientResponse> updateClientStage(
+            @PathVariable Long id,
+            @RequestBody UpdateStageRequest request) {
+        return ResponseEntity.ok(clientService.updateClientStage(id, request.getStage()));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
+    public ResponseEntity<Void> deleteClient(@PathVariable Long id) {
+        clientService.deleteClient(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Request para actualizar etapa del cliente
+     */
+    public static class UpdateStageRequest {
+        private String stage;
+        public String getStage() { return stage; }
+        public void setStage(String stage) { this.stage = stage; }
+    }
+
+    @GetMapping("/{id}/documents")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<DocumentResponse>> getClientDocuments(@PathVariable Long id) {
+        return ResponseEntity.ok(documentService.getDocumentsByClient(id));
+    }
+
+    @GetMapping("/{id}/bank-forms")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<BankFormResponse>> getClientBankForms(@PathVariable Long id) {
+        List<BankFormResponse> forms = bankFormService.getClientBankForms(id);
+        return ResponseEntity.ok(forms);
+    }
+
+    @PostMapping("/{id}/packages")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
+    public ResponseEntity<BankFormResponse> createClientPackage(
+            @PathVariable Long id,
+            @RequestBody PackageOptionsRequest options) {
+        // TODO: Implementar generación de paquete
+        return ResponseEntity.accepted().build();
+    }
+
+    public static class PackageOptionsRequest {
+        private String template;
+        private Boolean includeExecutiveSummary;
+        private String notes;
+        public String getTemplate() { return template; }
+        public void setTemplate(String template) { this.template = template; }
+        public Boolean getIncludeExecutiveSummary() { return includeExecutiveSummary; }
+        public void setIncludeExecutiveSummary(Boolean includeExecutiveSummary) { this.includeExecutiveSummary = includeExecutiveSummary; }
+        public String getNotes() { return notes; }
+        public void setNotes(String notes) { this.notes = notes; }
     }
 }
