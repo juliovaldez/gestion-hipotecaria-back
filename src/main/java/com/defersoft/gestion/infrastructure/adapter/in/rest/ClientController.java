@@ -2,6 +2,7 @@ package com.defersoft.gestion.infrastructure.adapter.in.rest;
 
 import com.defersoft.gestion.application.dto.client.ClientRequest;
 import com.defersoft.gestion.application.dto.client.ClientResponse;
+import com.defersoft.gestion.application.dto.client.CreateClientRequest;
 import com.defersoft.gestion.application.service.ClientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/clients")
@@ -40,16 +40,13 @@ public class ClientController {
     
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
-    public ResponseEntity<ClientResponse> createClient(@Valid @RequestBody Map<String, Object> request) {
-        String email = (String) request.get("email");
-        String password = (String) request.get("password");
-        Long brokerId = ((Number) request.get("brokerId")).longValue();
-        
-        ClientRequest clientRequest = new ClientRequest();
-        // Map fields from request
-        
+    public ResponseEntity<ClientResponse> createClient(@Valid @RequestBody CreateClientRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(clientService.createClient(email, password, brokerId, clientRequest));
+                .body(clientService.createClient(
+                        request.getEmail(),
+                        request.getPassword(),
+                        request.getBrokerId(),
+                        request.getClientData()));
     }
     
     @PutMapping("/{id}")
