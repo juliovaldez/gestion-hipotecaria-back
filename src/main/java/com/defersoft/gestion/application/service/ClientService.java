@@ -5,6 +5,8 @@ import com.defersoft.gestion.application.dto.client.ClientResponse;
 import com.defersoft.gestion.application.dto.user.CreateUserRequest;
 import com.defersoft.gestion.domain.model.ClientStage;
 import com.defersoft.gestion.domain.model.UserType;
+import com.defersoft.gestion.shared.exception.ResourceNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.ClientEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.UserEntity;
 import com.defersoft.gestion.infrastructure.adapter.out.persistence.repository.ClientJpaRepository;
@@ -28,6 +30,18 @@ public class ClientService {
     
     @Transactional
     public ClientResponse createClient(String email, String password, Long brokerId, ClientRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Los datos del cliente son requeridos");
+        }
+        if (request.getFirstName() == null || request.getFirstName().isBlank()) {
+            throw new IllegalArgumentException("El nombre (firstName) es requerido");
+        }
+        if (request.getLastName() == null || request.getLastName().isBlank()) {
+            throw new IllegalArgumentException("El apellido (lastName) es requerido");
+        }
+        if (request.getCurp() == null || request.getCurp().isBlank()) {
+            throw new IllegalArgumentException("El CURP es requerido");
+        }
         if (clientRepository.existsByCurpAndDeletedAtIsNull(request.getCurp())) {
             throw new RuntimeException("CURP already exists");
         }
@@ -191,5 +205,46 @@ public class ClientService {
                 .stage(entity.getStage())
                 .notes(entity.getNotes())
                 .build();
+    }
+
+    @Transactional
+    public void deleteClient(Long id) {
+        ClientEntity client = clientRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
+
+        // Soft delete
+        client.setDeletedAt(java.time.LocalDateTime.now());
+        clientRepository.save(client);
+        log.info("Client deleted: {}", client.getCurp());
+    }
+
+    @Transactional
+    public ClientResponse updateClientStage(Long id, String stage) {
+        ClientEntity client = clientRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
+
+        try {
+            ClientStage newStage = ClientStage.valueOf(stage.toUpperCase());
+            client.setStage(newStage);
+            client.setStageUpdatedAt(java.time.LocalDateTime.now());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Etapa inválida: " + stage);
+        }
+
+        client = clientRepository.save(client);
+        log.info("Client stage updated: {} -> {}", id, stage);
+
+        UserEntity user = userRepository.findById(client.getUserId()).orElse(null);
+        return mapToResponse(client, user != null ? user.getEmail() : null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClientResponse> getClientsByStage(ClientStage stage) {
+        return clientRepository.findAllByStageAndDeletedAtIsNull(stage).stream()
+                .map(client -> {
+                    UserEntity user = userRepository.findById(client.getUserId()).orElse(null);
+                    return mapToResponse(client, user != null ? user.getEmail() : null);
+                })
+                .collect(Collectors.toList());
     }
 }

@@ -1,5 +1,8 @@
 package com.defersoft.gestion.application.dto.client;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.defersoft.gestion.infrastructure.config.CreateClientRequestDeserializer;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -10,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonDeserialize(using = CreateClientRequestDeserializer.class)
 public class CreateClientRequest {
 
     @NotBlank
@@ -22,6 +26,7 @@ public class CreateClientRequest {
     @NotNull
     private Long brokerId;
 
+    @Valid
     @NotNull
     private ClientRequest clientData;
 }

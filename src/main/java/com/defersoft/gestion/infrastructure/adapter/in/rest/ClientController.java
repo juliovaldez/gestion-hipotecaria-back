@@ -1,8 +1,10 @@
 package com.defersoft.gestion.infrastructure.adapter.in.rest;
 
+import com.defersoft.gestion.application.dto.bankform.*;
 import com.defersoft.gestion.application.dto.client.ClientRequest;
 import com.defersoft.gestion.application.dto.client.ClientResponse;
 import com.defersoft.gestion.application.dto.client.CreateClientRequest;
+import com.defersoft.gestion.application.service.BankFormService;
 import com.defersoft.gestion.application.service.ClientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.util.List;
 public class ClientController {
     
     private final ClientService clientService;
+    private final BankFormService bankFormService;
     
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
@@ -55,5 +58,77 @@ public class ClientController {
             @PathVariable Long id,
             @Valid @RequestBody ClientRequest request) {
         return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
+
+    @GetMapping("/{id}/profile")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<ClientResponse> getClientProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(clientService.getClientById(id));
+    }
+
+    @PutMapping("/{id}/profile")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<ClientResponse> updateClientProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody ClientRequest request) {
+        return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
+
+    @PatchMapping("/{id}/stage")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
+    public ResponseEntity<ClientResponse> updateClientStage(
+            @PathVariable Long id,
+            @RequestBody UpdateStageRequest request) {
+        return ResponseEntity.ok(clientService.updateClientStage(id, request.getStage()));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
+    public ResponseEntity<Void> deleteClient(@PathVariable Long id) {
+        clientService.deleteClient(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Request para actualizar etapa del cliente
+     */
+    public static class UpdateStageRequest {
+        private String stage;
+        public String getStage() { return stage; }
+        public void setStage(String stage) { this.stage = stage; }
+    }
+
+    @GetMapping("/{id}/documents")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List> getClientDocuments(@PathVariable Long id) {
+        return ResponseEntity.ok(clientService.getClientById(id));
+    }
+
+    @GetMapping("/{id}/bank-forms")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<BankFormResponse>> getClientBankForms(@PathVariable Long id) {
+        List<BankFormResponse> forms = bankFormService.getClientBankForms(id);
+        return ResponseEntity.ok(forms);
+    }
+
+    @PostMapping("/{id}/packages")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
+    public ResponseEntity<BankFormResponse> createClientPackage(
+            @PathVariable Long id,
+            @RequestBody PackageOptionsRequest options) {
+        // TODO: Implementar generación de paquete
+        return ResponseEntity.accepted().build();
+    }
+
+    public static class PackageOptionsRequest {
+        private String template;
+        private Boolean includeExecutiveSummary;
+        private String notes;
+        public String getTemplate() { return template; }
+        public void setTemplate(String template) { this.template = template; }
+        public Boolean getIncludeExecutiveSummary() { return includeExecutiveSummary; }
+        public void setIncludeExecutiveSummary(Boolean includeExecutiveSummary) { this.includeExecutiveSummary = includeExecutiveSummary; }
+        public String getNotes() { return notes; }
+        public void setNotes(String notes) { this.notes = notes; }
     }
 }
