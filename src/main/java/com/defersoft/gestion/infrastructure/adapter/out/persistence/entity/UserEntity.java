@@ -39,11 +39,11 @@ public class UserEntity {
     private String passwordHash;
     
     @Enumerated(EnumType.STRING)
-    @Column(name = "user_type", nullable = false)
+    @Column(name = "user_type", nullable = false, columnDefinition = "varchar(50)")
     private UserType userType;
     
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(50)")
     private UserStatus status;
     
     @Column(name = "email_verified", nullable = false)

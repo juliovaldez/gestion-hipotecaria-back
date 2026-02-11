@@ -35,6 +35,7 @@ import java.util.UUID;
 public class MinioStorageService {
     
     private final S3Client s3Client;
+    private final String endpoint;
     
     @Value("${minio.bucket.documents}")
     private String documentsBucket;
@@ -52,6 +53,7 @@ public class MinioStorageService {
         
         AwsBasicCredentials credentials = AwsBasicCredentials.create(accessKey, secretKey);
         
+        this.endpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
         this.s3Client = S3Client.builder()
                 .endpointOverride(URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(credentials))
@@ -256,9 +258,7 @@ public class MinioStorageService {
     public String getFileUrl(String bucketName, String key) {
         // Para desarrollo: URL directa de MinIO
         // Para producción: implementar URLs presignadas con expiración
-        return String.format("%s/%s/%s", 
-                s3Client.serviceClientConfiguration().endpointOverride().get(), 
-                bucketName, key);
+        return String.format("%s/%s/%s", endpoint, bucketName, key);
     }
     
     /**
