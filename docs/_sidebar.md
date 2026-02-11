@@ -1,0 +1,14 @@
+- [Inicio](/#backend---sistema-de-gestión-hipotecaria)
+- **Referencia API**
+  - [Swagger / OpenAPI](#/📌-visión-general)
+- **Módulos**
+  - [Autenticación](#/🔐-seguridad-y-roles)
+  - [Usuarios y Brokers](#/🧱-módulos-principales)
+  - [Clientes](#/🧱-módulos-principales)
+  - [Documentos](#/🧱-módulos-principales)
+  - [Paquetes](#/🧱-módulos-principales)
+- **Infraestructura**
+  - [Estructura del Proyecto](#/🗂-estructura-del-proyecto)
+  - [Testing](#/🧪-testing)
+  - [Próximos Pasos](#/✅-próximos-pasos)
+

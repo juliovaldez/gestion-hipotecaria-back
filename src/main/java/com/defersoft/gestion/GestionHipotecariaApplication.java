@@ -11,6 +11,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * 
  * Arquitectura: Hexagonal (Puertos y Adaptadores)
  * 
+ * La auditoría JPA está configurada en AuditConfig.
+ * 
  * @author Defersoft Development Team
  * @version 1.0.0
  */

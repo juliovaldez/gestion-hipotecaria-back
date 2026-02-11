@@ -33,8 +33,11 @@ application:
   name: Sistema de Gestión Hipotecaria
   version: 1.0.0
   
+  storage:
+    base-path: ${APPLICATION_STORAGE_BASE_PATH:/app/uploads}
+  
   jwt:
-    secret: ${JWT_SECRET:your-256-bit-secret-key-change-this-in-production-environment}
+    secret: ${JWT_SECRET:your-super-secret-jwt-key-change-in-production-min-512-bits-required-for-HS512-algorithm}
     expiration: 3600000  # 1 hour in milliseconds
     refresh-expiration: 604800000  # 7 days in milliseconds
   
