@@ -27,6 +27,7 @@ CREATE TABLE bank_forms (
     file_path VARCHAR(500),
     file_url VARCHAR(1000),
     file_size BIGINT,
+    mime_type VARCHAR(100),
 
     -- Mapeo de campos en formato JSONB
     -- Estructura: { "fieldName": {"value": "...", "source": "PROFILE|DOCUMENT|DEFAULT", "confidence": 1.0 } }

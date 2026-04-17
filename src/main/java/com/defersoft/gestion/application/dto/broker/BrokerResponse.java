@@ -1,5 +1,6 @@
 package com.defersoft.gestion.application.dto.broker;
 
+import com.defersoft.gestion.domain.model.UserStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,4 +29,5 @@ public class BrokerResponse {
     private LocalDate licenseExpiryDate;
     private BigDecimal commissionRate;
     private String notes;
+    private UserStatus userStatus;
 }

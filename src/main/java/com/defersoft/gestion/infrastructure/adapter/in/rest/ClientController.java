@@ -8,6 +8,8 @@ import com.defersoft.gestion.application.dto.document.DocumentResponse;
 import com.defersoft.gestion.application.service.BankFormService;
 import com.defersoft.gestion.application.service.ClientService;
 import com.defersoft.gestion.application.service.DocumentService;
+import com.defersoft.gestion.application.service.PackageService;
+import com.defersoft.gestion.infrastructure.adapter.out.persistence.entity.PackageEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 
 @RestController
@@ -25,6 +28,7 @@ public class ClientController {
     private final ClientService clientService;
     private final BankFormService bankFormService;
     private final DocumentService documentService;
+    private final PackageService packageService;
     
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
@@ -112,6 +116,20 @@ public class ClientController {
     public ResponseEntity<List<BankFormResponse>> getClientBankForms(@PathVariable Long id) {
         List<BankFormResponse> forms = bankFormService.getClientBankForms(id);
         return ResponseEntity.ok(forms);
+    }
+
+    @GetMapping("/{id}/packages")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<PackageEntity>> getClientPackages(@PathVariable Long id) {
+        return ResponseEntity.ok(packageService.getPackagesByClient(id));
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<Object>> getClientHistory(@PathVariable Long id) {
+        // El historial de cambios de etapa no está implementado aún en la BD.
+        // Retorna lista vacía para que el frontend no falle.
+        return ResponseEntity.ok(Collections.emptyList());
     }
 
     @PostMapping("/{id}/packages")

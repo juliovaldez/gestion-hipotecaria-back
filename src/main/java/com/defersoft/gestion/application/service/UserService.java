@@ -75,6 +75,32 @@ public class UserService {
         
         log.info("User deleted: {}", user.getEmail());
     }
+
+    @Transactional
+    public UserResponse updateUserStatus(Long id, String status) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getDeletedAt() != null) {
+            throw new RuntimeException("User not found");
+        }
+
+        UserStatus newStatus;
+        try {
+            newStatus = UserStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Invalid status: " + status + ". Valid values: ACTIVE, INACTIVE, PENDING_VERIFICATION, SUSPENDED");
+        }
+
+        user.setStatus(newStatus);
+        if (newStatus == UserStatus.ACTIVE) {
+            user.setEmailVerified(true);
+        }
+        userRepository.save(user);
+
+        log.info("User {} status changed to {}", user.getEmail(), newStatus);
+        return mapToResponse(user);
+    }
     
     private UserResponse mapToResponse(UserEntity entity) {
         return UserResponse.builder()

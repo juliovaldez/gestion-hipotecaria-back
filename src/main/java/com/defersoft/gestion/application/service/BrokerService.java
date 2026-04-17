@@ -53,7 +53,8 @@ public class BrokerService {
         broker = brokerRepository.save(broker);
         log.info("Broker created: {}", broker.getRfc());
         
-        return mapToResponse(broker, email);
+        UserEntity user = userRepository.findById(broker.getUserId()).orElse(null);
+        return mapToResponse(broker, user);
     }
     
     @Transactional(readOnly = true)
@@ -61,11 +62,20 @@ public class BrokerService {
         return brokerRepository.findAllByDeletedAtIsNull().stream()
                 .map(broker -> {
                     UserEntity user = userRepository.findById(broker.getUserId()).orElse(null);
-                    return mapToResponse(broker, user != null ? user.getEmail() : null);
+                    return mapToResponse(broker, user);
                 })
                 .collect(Collectors.toList());
     }
     
+    @Transactional(readOnly = true)
+    public BrokerResponse getBrokerByUserId(Long userId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+        BrokerEntity broker = brokerRepository.findByUserIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new RuntimeException("Broker profile not found for userId: " + userId));
+        return mapToResponse(broker, user);
+    }
+
     @Transactional(readOnly = true)
     public BrokerResponse getBrokerById(Long id) {
         BrokerEntity broker = brokerRepository.findById(id)
@@ -76,7 +86,7 @@ public class BrokerService {
         }
         
         UserEntity user = userRepository.findById(broker.getUserId()).orElse(null);
-        return mapToResponse(broker, user != null ? user.getEmail() : null);
+        return mapToResponse(broker, user);
     }
     
     @Transactional
@@ -100,7 +110,7 @@ public class BrokerService {
         log.info("Broker updated: {}", broker.getRfc());
         
         UserEntity user = userRepository.findById(broker.getUserId()).orElse(null);
-        return mapToResponse(broker, user != null ? user.getEmail() : null);
+        return mapToResponse(broker, user);
     }
     
     @Transactional
@@ -115,11 +125,11 @@ public class BrokerService {
         log.info("Broker deleted: {}", broker.getRfc());
     }
     
-    private BrokerResponse mapToResponse(BrokerEntity entity, String email) {
+    private BrokerResponse mapToResponse(BrokerEntity entity, UserEntity user) {
         return BrokerResponse.builder()
                 .id(entity.getId())
                 .userId(entity.getUserId())
-                .email(email)
+                .email(user != null ? user.getEmail() : null)
                 .rfc(entity.getRfc())
                 .phone(entity.getPhone())
                 .mobilePhone(entity.getMobilePhone())
@@ -132,6 +142,7 @@ public class BrokerService {
                 .licenseExpiryDate(entity.getLicenseExpiryDate())
                 .commissionRate(entity.getCommissionRate())
                 .notes(entity.getNotes())
+                .userStatus(user != null ? user.getStatus() : null)
                 .build();
     }
 }

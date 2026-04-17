@@ -28,6 +28,45 @@ public class DocumentController {
     private final DocumentService documentService;
     private final MinioStorageService storageService;
     
+    @GetMapping("/types")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER', 'CLIENT')")
+    public ResponseEntity<List<java.util.Map<String, Object>>> getDocumentTypes() {
+        List<java.util.Map<String, Object>> types = java.util.Arrays.stream(DocumentType.values())
+                .map(dt -> {
+                    java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+                    map.put("id", dt.name());
+                    map.put("name", dt.name());
+                    map.put("label", formatDocumentTypeLabel(dt));
+                    map.put("isMandatory", isMandatoryDocument(dt));
+                    return map;
+                })
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(types);
+    }
+
+    private String formatDocumentTypeLabel(DocumentType dt) {
+        return switch (dt) {
+            case INE -> "Identificación Oficial (INE/IFE)";
+            case PROOF_OF_ADDRESS -> "Comprobante de Domicilio";
+            case PROOF_OF_INCOME -> "Comprobante de Ingresos";
+            case TAX_RETURN -> "Declaración de Impuestos";
+            case BANK_STATEMENT -> "Estado de Cuenta Bancario";
+            case EMPLOYMENT_LETTER -> "Carta de Empleo";
+            case CREDIT_BUREAU -> "Buró de Crédito";
+            case PROPERTY_APPRAISAL -> "Avalúo del Inmueble";
+            case PROPERTY_DEED -> "Escritura del Inmueble";
+            case MARRIAGE_CERTIFICATE -> "Acta de Matrimonio";
+            case OTHER -> "Otro Documento";
+        };
+    }
+
+    private boolean isMandatoryDocument(DocumentType dt) {
+        return switch (dt) {
+            case INE, PROOF_OF_ADDRESS, PROOF_OF_INCOME, BANK_STATEMENT -> true;
+            default -> false;
+        };
+    }
+
     @PostMapping("/upload")
     @PreAuthorize("hasRole('CLIENT')")
     public ResponseEntity<DocumentResponse> uploadDocument(

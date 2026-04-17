@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +26,14 @@ public class BrokerController {
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'BROKER')")
     public ResponseEntity<List<BrokerResponse>> getAllBrokers() {
         return ResponseEntity.ok(brokerService.getAllBrokers());
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('BROKER')")
+    public ResponseEntity<BrokerResponse> getMyBrokerProfile() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Long userId = Long.parseLong(auth.getName());
+        return ResponseEntity.ok(brokerService.getBrokerByUserId(userId));
     }
     
     @GetMapping("/{id}")

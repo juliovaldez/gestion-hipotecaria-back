@@ -9,7 +9,7 @@ ALTER TABLE clients
 ALTER TABLE clients
     ALTER COLUMN stage TYPE VARCHAR(50) USING stage::text;
 
--- Eliminar los tipos enum que ya no se usan
-DROP TYPE IF EXISTS client_stage;
-DROP TYPE IF EXISTS employment_type;
-DROP TYPE IF EXISTS marital_status;
+-- Eliminar los tipos enum que ya no se usan (CASCADE para eliminar dependencias)
+DROP TYPE IF EXISTS client_stage CASCADE;
+DROP TYPE IF EXISTS employment_type CASCADE;
+DROP TYPE IF EXISTS marital_status CASCADE;
